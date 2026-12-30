@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PoolSplit — Bill Tracker & Event Expense Manager</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            teal: {
+              600: '#0F766E',
+              700: '#0D655E',
+              50: '#F0FDFA',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; color: black !important; }
+      .print-area { display: block !important; }
+    }
+    /* Hide scrollbar for horizontal chips */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen">
+
+  <!-- PIN Lock Screen Overlay -->
+  <div id="lockScreen" class="fixed inset-0 z-50 hidden bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="w-full max-w-xs bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 text-center">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-[#0F766E]/10 text-[#0F766E] flex items-center justify-center mb-3">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+      </div>
+      <h2 class="text-xl font-bold mb-1">PoolSplit Locked</h2>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mb-5">Enter your 4-digit PIN</p>
+      <div id="pinDots" class="flex justify-center gap-4 mb-3">
+        <span class="w-3.5 h-3.5 rounded-full bg-slate-300 dark:bg-slate-700"></span>
+        <span class="w-3.5 h-3.5 rounded-full bg-slate-300 dark:bg-slate-700"></span>
+        <span class="w-3.5 h-3.5 rounded-full bg-slate-300 dark:bg-slate-700"></span>
+        <span class="w-3.5 h-3.5 rounded-full bg-slate-300 dark:bg-slate-700"></span>
+      </div>
+      <p id="pinError" class="text-xs text-red-500 h-4 mb-4"></p>
+      <div class="grid grid-cols-3 gap-3">
+        <button onclick="pinKey('1')" class="h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-xl">1</button>
+        <button onclick="pinKey('2')" class="h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-xl">2</button>
+        <button onclick="pinKey('3')" class="h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-xl">3</button>
+        <button onclick="pinKey('4')" class="h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-xl">4</button>
+        <button onclick="pinKey('5')" class="h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-xl">5</button>
+        <button onclick="pinKey('6')" class="h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-xl">6</button>
+        <button onclick="pinKey('7')" class="h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-xl">7</button>
+        <button onclick="pinKey('8')" class="h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-xl">8</button>
+        <button onclick="pinKey('9')" class="h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-xl">9</button>
+        <div></div>
+        <button onclick="pinKey('0')" class="h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-xl">0</button>
+        <button onclick="pinKey('DEL')" class="h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 12l6.414-6.414a2 2 0 011.414-.586H19a2 2 0 012 2v10a2 2 0 01-2 2h-8.172a2 2 0 01-1.414-.586L3 12z"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- App Layout -->
+  <div class="flex min-h-screen">
+    <!-- Desktop Sidebar -->
+    <aside class="no-print hidden md:flex md:flex-col md:w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 p-4 sticky top-0 h-screen">
+      <div class="flex items-center gap-3 px-2 mb-8">
+        <div class="w-10 h-10 rounded-2xl bg-[#0F766E] text-white flex items-center justify-center font-extrabold text-lg shadow-sm">P</div>
+        <div>
+          <h1 class="font-bold text-lg leading-tight">PoolSplit</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Offline Expense Manager</p>
+        </div>
+      </div>
+      <nav class="space-y-1.5 flex-1" id="sidebarNav">
+        <button data-view="dashboard" onclick="switchView('dashboard')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-sm font-medium transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+          Home Dashboard
+        </button>
+        <button data-view="quick" onclick="switchView('quick')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-sm font-medium transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+          Quick Ledger
+        </button>
+        <button data-view="events" onclick="switchView('events')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-sm font-medium transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          Events
+        </button>
+        <button data-view="settings" onclick="switchView('settings')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-sm font-medium transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          Settings
+        </button>
+      </nav>
+      <div class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
+        <button onclick="openActionSheet()" class="w-full py-3 rounded-2xl bg-[#0F766E] hover:bg-[#0D655E] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          Quick Add
+        </button>
+        <button onclick="toggleTheme()" class="w-full py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-medium flex items-center justify-center gap-2">
+          <span id="themeLabel">Switch to Dark Mode</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 pb-24 md:pb-8 max-w-5xl w-full mx-auto">
+      <!-- Mobile Header -->
+      <header class="no-print md:hidden sticky top-0 z-20 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-[#0F766E] text-white flex items-center justify-center font-bold">P</div>
+          <span class="font-bold text-lg">PoolSplit</span>
+        </div>
+        <button onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300" title="Toggle theme">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+        </button>
+      </header>
+
+      <!-- Views Container -->
+      <div id="viewContainer" class="p-4 md:p-8 fade-in"></div>
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Nav -->
+  <nav class="no-print md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 flex justify-around py-2 px-2">
+    <button data-view="dashboard" onclick="switchView('dashboard')" class="mob-nav-btn flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-xs font-medium">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+      Home
+    </button>
+    <button data-view="quick" onclick="switchView('quick')" class="mob-nav-btn flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-xs font-medium">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+      Quick
+    </button>
+    <button data-view="events" onclick="switchView('events')" class="mob-nav-btn flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-xs font-medium">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+      Events
+    </button>
+    <button data-view="settings" onclick="switchView('settings')" class="mob-nav-btn flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-xs font-medium">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      Settings
+    </button>
+  </nav>
+
+  <!-- Mobile FAB -->
+  <button onclick="openActionSheet()" class="no-print md:hidden fixed bottom-20 right-4 z-30 w-14 h-14 rounded-2xl bg-[#0F766E] hover:bg-[#0D655E] text-white shadow-lg flex items-center justify-center">
+    <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+  </button>
+
+  <!-- Modal Root -->
+  <div id="modalRoot" class="no-print fixed inset-0 z-40 hidden bg-slate-950/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div id="modalCard" class="w-full sm:max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[92vh] overflow-y-auto fade-in"></div>
+  </div>
+
+  <!-- Toast Root -->
+  <div id="toast" class="no-print fixed top-4 right-4 z-50 hidden bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 px-4 py-3 rounded-2xl shadow-xl text-sm font-medium"></div>
+
+  <script>
+    // =========================================================================
+    // STATE & LOCAL STORAGE
+    // =========================================================================
+    const STORAGE_KEY = 'poolsplit_data_v1';
+
+    function uid() {
+      return 'id_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    }
+
+    function getSeedData() {
+      const eventId = 'ev_goa_trip';
+      const p1 = 'p_aarav', p2 = 'p_priya', p3 = 'p_rohan', p4 = 'p_neha';
+      return {
+        settings: {
+          currency: '₹',
+          theme: 'light',
+          pinEnabled: false,
+          pin: ''
+        },
+        quickEntries: [
+          { id: uid(), name: 'Amit Sharma', amount: 1500, type: 'received', note: 'Birthday cake pool', date: new Date(Date.now() - 3600000 * 5).toISOString() },
+          { id: uid(), name: 'Sneha Verma', amount: 850, type: 'pending', note: 'Snacks & drinks', date: new Date(Date.now() - 3600000 * 2).toISOString() },
+          { id: uid(), name: 'Bakery Advance', amount: 600, type: 'spent', note: 'Chocolate truffle', date: new Date(Date.now() - 3600000 * 1).toISOString() }
+        ],
+        events: [
+          {
+            id: eventId,
+            title: 'Goa Road Trip',
+            category: 'Trip',
+            date: '2026-12-30',
+            location: 'Baga & Anjuna, Goa',
+            color: '#0F766E',
+            participants: [
+              { id: p1, name: 'Aarav', targetShare: 5000, paid: 5000, isPaid: true },
+              { id: p2, name: 'Priya', targetShare: 5000, paid: 5000, isPaid: true },
+              { id: p3, name: 'Rohan', targetShare: 5000, paid: 3000, isPaid: false },
+              { id: p4, name: 'Neha', targetShare: 5000, paid: 0, isPaid: false }
+            ],
+            expenses: [
+              { id: uid(), title: 'Fuel & Tolls', amount: 4200, paidBy: p1, category: 'Transport', date: '2026-12-29', receipt: null },
+              { id: uid(), title: 'Beach Shack Dinner', amount: 3600, paidBy: p2, category: 'Food', date: '2026-12-29', receipt: null },
+              { id: uid(), title: 'Villa Booking Advance', amount: 6000, paidBy: p1, category: 'Venue', date: '2026-12-28', receipt: null }
+            ],
+            tasks: [
+              { id: uid(), title: 'Bring Bluetooth speaker', assignedTo: 'Rohan', completed: true },
+              { id: uid(), title: 'Pack sunscreen & first-aid kit', assignedTo: 'Priya', completed: false },
+              { id: uid(), title: 'Book return cab', assignedTo: 'Aarav', completed: false }
+            ]
+          }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let currentView = 'dashboard';
+    let selectedEventId = null;
+    let activeEventTab = 'people'; // people | expenses | settle | tasks
+    let quickSearch = '';
+    let quickFilter = 'All'; // All | Paid | Unpaid
+    let keypadAmount = '';
+    let pinBuffer = '';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      const seed = getSeedData();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
+      return seed;
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('Storage full (try smaller receipt images).');
+      }
+    }
+
+    // =========================================================================
+    // HELPERS
+    // =========================================================================
+    function fmt(amount) {
+      const sym = state.settings.currency || '₹';
+      const num = Number(amount) || 0;
+      const abs = Math.abs(num);
+      const locale = sym === '₹' ? 'en-IN' : 'en-US';
+      const formatted = abs.toLocaleString(locale, {
+        minimumFractionDigits: abs % 1 === 0 ? 0 : 2,
+        maximumFractionDigits: 2
+      });
+      return `${num < 0 ? '-' : ''}${sym}${formatted}`;
+    }
+
+    function esc(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
+    }
+
+    function applyTheme() {
+      const isDark = state.settings.theme === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+      const lbl = document.getElementById('themeLabel');
+      if (lbl) lbl.textContent = isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+    }
+
+    function toggleTheme() {
+      state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
+      saveState();
+      applyTheme();
+      render();
+    }
+
+    function copyText(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Copied to clipboard!');
+      } catch (e) {
+        showToast('Could not copy text.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // Greedy settlement calculator ("Who owes whom")
+    function computeSettlements(event) {
+      const ps = event.participants || [];
+      if (ps.length === 0) return [];
+      const net = {};
+      const nameMap = {};
+      ps.forEach(p => { net[p.id] = 0; nameMap[p.id] = p.name; });
+
+      (event.expenses || []).forEach(e => {
+        if (net[e.paidBy] !== undefined) net[e.paidBy] += Number(e.amount);
+        const share = Number(e.amount) / ps.length;
+        ps.forEach(p => { net[p.id] -= share; });
+      });
+
+      const debtors = [], creditors = [];
+      Object.entries(net).forEach(([id, bal]) => {
+        if (bal < -0.01) debtors.push({ id, amt: -bal });
+        else if (bal > 0.01) creditors.push({ id, amt: bal });
+      });
+      debtors.sort((a, b) => b.amt - a.amt);
+      creditors.sort((a, b) => b.amt - a.amt);
+
+      const settlements = [];
+      let i = 0, j = 0;
+      while (i < debtors.length && j < creditors.length) {
+        const d = debtors[i], c = creditors[j];
+        const xfer = Math.min(d.amt, c.amt);
+        if (xfer > 0.01) {
+          settlements.push({ from: nameMap[d.id], to: nameMap[c.id], amount: Math.round(xfer * 100) / 100 });
+        }
+        d.amt -= xfer; c.amt -= xfer;
+        if (d.amt <= 0.01) i++;
+        if (c.amt <= 0.01) j++;
+      }
+      return settlements;
+    }
+
+    // =========================================================================
+    // NAVIGATION & RENDER
+    // =========================================================================
+    function switchView(view, eventId = null) {
+      currentView = view;
+      if (eventId) {
+        selectedEventId = eventId;
+        activeEventTab = 'people';
+      }
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateNavHighlights() {
+      const target = currentView === 'eventDetail' ? 'events' : currentView;
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.view === target;
+        btn.className = `nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-sm font-medium transition-colors ${
+          active ? 'bg-[#0F766E]/10 text-[#0F766E] dark:bg-[#0F766E]/20 dark:text-teal-300' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+        }`;
+      });
+      document.querySelectorAll('.mob-nav-btn').forEach(btn => {
+        const active = btn.dataset.view === target;
+        btn.className = `mob-nav-btn flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-xs font-medium ${
+          active ? 'text-[#0F766E] dark:text-teal-400' : 'text-slate-500 dark:text-slate-400'
+        }`;
+      });
+    }
+
+    function render() {
+      updateNavHighlights();
+      const container = document.getElementById('viewContainer');
+      if (currentView === 'dashboard') container.innerHTML = renderDashboard();
+      else if (currentView === 'quick') container.innerHTML = renderQuickLedger();
+      else if (currentView === 'events') container.innerHTML = renderEventList();
+      else if (currentView === 'eventDetail') container.innerHTML = renderEventDetail();
+      else if (currentView === 'settings') container.innerHTML = renderSettings();
+    }
+
+    // =========================================================================
+    // VIEW: HOME DASHBOARD
+    // =========================================================================
+    function renderDashboard() {
+      const activeEvents = state.events.length;
+      let totalPool = 0, totalExpenses = 0;
+      state.events.forEach(ev => {
+        (ev.participants || []).forEach(p => totalPool += Number(p.paid || 0));
+        (ev.expenses || []).forEach(e => totalExpenses += Number(e.amount || 0));
+      });
+      const remaining = totalPool - totalExpenses;
+
+      const recentQuick = [...state.quickEntries]
+        .sort((a, b) => new Date(b.date) - new Date(a.date))
+        .slice(0, 5);
+
+      return `
+        <div class="space-y-6">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-2xl font-bold tracking-tight">Home Dashboard</h2>
+              <p class="text-sm text-slate-500 dark:text-slate-400">Your offline-first bill & event summary</p>
+            </div>
+            <button onclick="openActionSheet()" class="hidden sm:inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-[#0F766E] hover:bg-[#0D655E] text-white text-sm font-semibold shadow-sm">
+              + Add Entry / Event
+            </button>
+          </div>
+
+          <!-- 4 Summary Cards -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+              <p class="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Active Events</p>
+              <p class="text-2xl font-bold text-[#0F766E] dark:text-teal-400">${activeEvents}</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+              <p class="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Pool Collected</p>
+              <p class="text-2xl font-bold text-[#16A34A]">${fmt(totalPool)}</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+              <p class="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Total Expenses</p>
+              <p class="text-2xl font-bold text-[#DC2626]">${fmt(totalExpenses)}</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+              <p class="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Remaining Balance</p>
+              <p class="text-2xl font-bold ${remaining >= 0 ? 'text-[#16A34A]' : 'text-[#DC2626]'}">${fmt(remaining)}</p>
+            </div>
+          </div>
+
+          <!-- Active Events Preview -->
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-bold text-base">Active Events</h3>
+              <button onclick="switchView('events')" class="text-xs font-semibold text-[#0F766E] dark:text-teal-400 hover:underline">View all →</button>
+            </div>
+            ${state.events.length === 0 ? `
+              <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 text-center border border-slate-200 dark:border-slate-800 text-sm text-slate-500">
+                No events yet. Tap + to create your first picnic, birthday, or trip!
+              </div>
+            ` : `
+              <div class="grid sm:grid-cols-2 gap-3">
+                ${state.events.slice(0, 4).map(ev => {
+                  const pool = (ev.participants || []).reduce((s, p) => s + Number(p.paid || 0), 0);
+                  const spent = (ev.expenses || []).reduce((s, e) => s + Number(e.amount || 0), 0);
+                  return `
+                    <div onclick="switchView('eventDetail', '${ev.id}')" class="cursor-pointer bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 hover:border-[#0F766E] transition">
+                      <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full text-white" style="background:${ev.color || '#0F766E'}">${esc(ev.category)}</span>
+                        <span class="text-xs text-slate-500">${esc(ev.date)}</span>
+                      </div>
+                      <h4 class="font-bold text-base mb-1">${esc(ev.title)}</h4>
+                      <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">${esc(ev.location || 'No location')} • ${(ev.participants || []).length} people</p>
+                      <div class="flex justify-between text-xs pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <span class="text-[#16A34A] font-semibold">Pool: ${fmt(pool)}</span>
+                        <span class="text-[#DC2626] font-semibold">Spent: ${fmt(spent)}</span>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+
+          <!-- Recent Quick Ledger Activity -->
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-bold text-base">Recent Quick Activity</h3>
+              <button onclick="switchView('quick')" class="text-xs font-semibold text-[#0F766E] dark:text-teal-400 hover:underline">Open Quick Ledger →</button>
+            </div>
+            <div class="space-y-2">
+              ${recentQuick.length === 0 ? `
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 text-center border border-slate-200 dark:border-slate-800 text-sm text-slate-500">
+                  No quick entries yet.
+                </div>
+              ` : recentQuick.map(item => {
+                const color = item.type === 'received' ? '#16A34A' : item.type === 'spent' ? '#DC2626' : '#D97706';
+                return `
+                  <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                      <div class="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm" style="background:${color}1a;color:${color}">
+                        ${esc(item.name.charAt(0).toUpperCase())}
+                      </div>
+                      <div>
+                        <p class="font-semibold text-sm">${esc(item.name)}</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">${esc(item.note || item.type.toUpperCase())}</p>
+                      </div>
+                    </div>
+                    <div class="text-right">
+                      <p class="font-bold text-sm" style="color:${color}">${fmt(item.amount)}</p>
+                      <p class="text-[10px] font-semibold uppercase" style="color:${color}">${item.type}</p>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // VIEW: QUICK LEDGER
+    // =========================================================================
+    function renderQuickLedger() {
+      const all = state.quickEntries;
+      const filtered = all.filter(e => {
+        const matchSearch = e.name.toLowerCase().includes(quickSearch.toLowerCase()) ||
+          (e.note || '').toLowerCase().includes(quickSearch.toLowerCase());
+        const isSettled = e.type !== 'pending';
+        const matchFilter = quickFilter === 'All' || (quickFilter === 'Paid' && isSettled) || (quickFilter === 'Unpaid' && !isSettled);
+        return matchSearch && matchFilter;
+      });
+
+      const received = all.filter(e => e.type === 'received').reduce((s, e) => s + Number(e.amount), 0);
+      const spent = all.filter(e => e.type === 'spent').reduce((s, e) => s + Number(e.amount), 0);
+      const pending = all.filter(e => e.type === 'pending').reduce((s, e) => s + Number(e.amount), 0);
+
+      return `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-2xl font-bold tracking-tight">Quick Ledger</h2>
+              <p class="text-sm text-slate-500 dark:text-slate-400">Fast standalone name & amount tracker</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="shareQuickSummary()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold">Share Summary</button>
+              <button onclick="convertQuickToEvent()" class="px-3 py-2 rounded-xl bg-[#0F766E]/10 text-[#0F766E] dark:text-teal-300 hover:bg-[#0F766E]/20 text-xs font-semibold">Convert to Event</button>
+              <button onclick="openQuickEntryModal()" class="px-3.5 py-2 rounded-xl bg-[#0F766E] text-white text-xs font-semibold">+ Add</button>
+            </div>
+          </div>
+
+          <!-- Search & Chips -->
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="text" placeholder="Search person or note..." value="${esc(quickSearch)}" oninput="quickSearch = this.value; render();" class="flex-1 px-4 py-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm outline-none focus:border-[#0F766E]" />
+            <div class="flex gap-1.5">
+              ${['All', 'Paid', 'Unpaid'].map(f => `
+                <button onclick="quickFilter='${f}'; render();" class="px-4 py-2 rounded-2xl text-xs font-semibold border transition ${
+                  quickFilter === f ? 'bg-[#0F766E] text-white border-[#0F766E]' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
+                }">${f}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Net Summary Bar -->
+          <div class="grid grid-cols-4 gap-2 bg-white dark:bg-slate-900 rounded-2xl p-3 border border-slate-200 dark:border-slate-800 text-center">
+            <div><p class="text-[11px] text-slate-500">In</p><p class="font-bold text-sm text-[#16A34A]">${fmt(received)}</p></div>
+            <div><p class="text-[11px] text-slate-500">Out</p><p class="font-bold text-sm text-[#DC2626]">${fmt(spent)}</p></div>
+            <div><p class="text-[11px] text-slate-500">Pending</p><p class="font-bold text-sm text-[#D97706]">${fmt(pending)}</p></div>
+            <div><p class="text-[11px] text-slate-500">Net</p><p class="font-bold text-sm text-[#0F766E] dark:text-teal-400">${fmt(received - spent)}</p></div>
+          </div>
+
+          <!-- Entries -->
+          <div class="space-y-2">
+            ${filtered.length === 0 ? `
+              <div class="bg-white dark:bg-slate-900 rounded-2xl p-8 text-center border border-slate-200 dark:border-slate-800 text-sm text-slate-500">
+                No matching entries. Click "+ Add" to log a name & amount.
+              </div>
+            ` : filtered.map(e => {
+              const color = e.type === 'received' ? '#16A34A' : e.type === 'spent' ? '#DC2626' : '#D97706';
+              const dt = new Date(e.date).toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+              return `
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2">
+                      <p class="font-semibold text-sm truncate">${esc(e.name)}</p>
+                      <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full" style="background:${color}1a;color:${color}">${e.type}</span>
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">${dt}${e.note ? ' • ' + esc(e.note) : ''}</p>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <span class="font-bold text-base" style="color:${color}">${fmt(e.amount)}</span>
+                    <button onclick="openQuickEntryModal('${e.id}')" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500" title="Edit">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                    </button>
+                    <button onclick="deleteQuickEntry('${e.id}')" class="p-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 text-red-500" title="Delete">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function deleteQuickEntry(id) {
+      state.quickEntries = state.quickEntries.filter(e => e.id !== id);
+      saveState();
+      render();
+      showToast('Entry deleted.');
+    }
+
+    function convertQuickToEvent() {
+      if (state.quickEntries.length === 0) {
+        showToast('Add at least one quick entry first.');
+        return;
+      }
+      const ev = {
+        id: uid(),
+        title: `Converted Plan (${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })})`,
+        category: 'Other',
+        date: new Date().toISOString().slice(0, 10),
+        location: '',
+        color: '#0F766E',
+        participants: state.quickEntries.map(e => ({
+          id: uid(),
+          name: e.name,
+          targetShare: Number(e.amount),
+          paid: e.type === 'received' ? Number(e.amount) : 0,
+          isPaid: e.type === 'received'
+        })),
+        expenses: [],
+        tasks: []
+      };
+      state.events.unshift(ev);
+      state.quickEntries = [];
+      saveState();
+      showToast('Converted Quick Ledger to a new Event!');
+      switchView('eventDetail', ev.id);
+    }
+
+    function shareQuickSummary() {
+      const all = state.quickEntries;
+      const received = all.filter(e => e.type === 'received').reduce((s, e) => s + Number(e.amount), 0);
+      const spent = all.filter(e => e.type === 'spent').reduce((s, e) => s + Number(e.amount), 0);
+      const pending = all.filter(e => e.type === 'pending').reduce((s, e) => s + Number(e.amount), 0);
+      let txt = `*Quick Ledger Summary — PoolSplit*\n`;
+      txt += `-----------------------\n`;
+      txt += `In (Received): ${fmt(received)}\nOut (Spent): ${fmt(spent)}\nPending: ${fmt(pending)}\nNet Balance: ${fmt(received - spent)}\n`;
+      txt += `-----------------------\n`;
+      all.forEach(e => {
+        txt += `• ${e.name}: ${fmt(e.amount)} (${e.type.toUpperCase()})${e.note ? ' - ' + e.note : ''}\n`;
+      });
+      openShareModal('Quick Ledger Summary', txt);
+    }
+
+    // =========================================================================
+    // VIEW: EVENTS LIST
+    // =========================================================================
+    function renderEventList() {
+      return `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-2xl font-bold tracking-tight">Events</h2>
+              <p class="text-sm text-slate-500 dark:text-slate-400">Picnics, birthdays, road trips & parties</p>
+            </div>
+            <button onclick="openCreateEventModal()" class="px-4 py-2.5 rounded-2xl bg-[#0F766E] text-white text-sm font-semibold">+ New Event</button>
+          </div>
+          ${state.events.length === 0 ? `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-10 text-center border border-slate-200 dark:border-slate-800 text-sm text-slate-500">
+              No events yet. Create one to start splitting bills!
+            </div>
+          ` : `
+            <div class="grid sm:grid-cols-2 gap-4">
+              ${state.events.map(ev => {
+                const pool = (ev.participants || []).reduce((s, p) => s + Number(p.paid || 0), 0);
+                const spent = (ev.expenses || []).reduce((s, e) => s + Number(e.amount || 0), 0);
+                return `
+                  <div onclick="switchView('eventDetail', '${ev.id}')" class="cursor-pointer bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 hover:border-[#0F766E] transition shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                      <span class="text-xs font-semibold px-2.5 py-1 rounded-full text-white" style="background:${ev.color || '#0F766E'}">${esc(ev.category)}</span>
+                      <span class="text-xs text-slate-500">${esc(ev.date)}</span>
+                    </div>
+                    <h3 class="font-bold text-lg mb-1">${esc(ev.title)}</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">${esc(ev.location || 'No location')} • ${(ev.participants || []).length} people • ${(ev.expenses || []).length} bills</p>
+                    <div class="flex justify-between items-center pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
+                      <span class="text-[#16A34A] font-semibold">Pool: ${fmt(pool)}</span>
+                      <span class="text-[#DC2626] font-semibold">Spent: ${fmt(spent)}</span>
+                      <span class="font-bold text-[#0F766E] dark:text-teal-400">Open →</span>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // VIEW: EVENT DETAIL (4 TABS)
+    // =========================================================================
+    function renderEventDetail() {
+      const ev = state.events.find(e => e.id === selectedEventId);
+      if (!ev) { switchView('events'); return ''; }
+
+      const pool = (ev.participants || []).reduce((s, p) => s + Number(p.paid || 0), 0);
+      const spent = (ev.expenses || []).reduce((s, e) => s + Number(e.amount || 0), 0);
+      const bal = pool - spent;
+
+      let tabContent = '';
+      if (activeEventTab === 'people') tabContent = renderPeopleTab(ev);
+      else if (activeEventTab === 'expenses') tabContent = renderExpensesTab(ev);
+      else if (activeEventTab === 'settle') tabContent = renderSettleTab(ev);
+      else if (activeEventTab === 'tasks') tabContent = renderTasksTab(ev);
+
+      return `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 no-print">
+            <button onclick="switchView('events')" class="text-sm font-medium text-slate-500 hover:text-[#0F766E] flex items-center gap-1">← Back to Events</button>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="shareEventSummary('${ev.id}')" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">WhatsApp Summary</button>
+              <button onclick="exportEventCSV('${ev.id}')" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Export CSV</button>
+              <button onclick="window.print()" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Print / PDF</button>
+              <button onclick="deleteEvent('${ev.id}')" class="px-3 py-1.5 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 text-xs font-semibold">Delete</button>
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200 dark:border-slate-800">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full text-white" style="background:${ev.color || '#0F766E'}">${esc(ev.category)}</span>
+              <span class="text-xs text-slate-500">${esc(ev.date)} ${ev.location ? '• ' + esc(ev.location) : ''}</span>
+            </div>
+            <h2 class="text-2xl font-bold mb-4">${esc(ev.title)}</h2>
+            <div class="grid grid-cols-3 gap-3 text-center pt-3 border-t border-slate-100 dark:border-slate-800">
+              <div><p class="text-xs text-slate-500">Pool</p><p class="font-bold text-base text-[#16A34A]">${fmt(pool)}</p></div>
+              <div><p class="text-xs text-slate-500">Spent</p><p class="font-bold text-base text-[#DC2626]">${fmt(spent)}</p></div>
+              <div><p class="text-xs text-slate-500">Balance</p><p class="font-bold text-base ${bal >= 0 ? 'text-[#16A34A]' : 'text-[#DC2626]'}">${fmt(bal)}</p></div>
+            </div>
+          </div>
+
+          <!-- 4 Tabs -->
+          <div class="no-print flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            ${[
+              { id: 'people', label: 'People & Pool' },
+              { id: 'expenses', label: 'Expenses & Bills' },
+              { id: 'settle', label: 'Split & Settle Up' },
+              { id: 'tasks', label: 'Checklist & Tasks' }
+            ].map(t => `
+              <button onclick="activeEventTab='${t.id}'; render();" class="px-4 py-2 rounded-2xl text-xs font-semibold whitespace-nowrap transition ${
+                activeEventTab === t.id ? 'bg-[#0F766E] text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
+              }">${t.label}</button>
+            `).join('')}
+          </div>
+
+          <div class="fade-in">${tabContent}</div>
+        </div>
+      `;
+    }
+
+    function renderPeopleTab(ev) {
+      return `
+        <div class="space-y-3">
+          <div class="flex justify-end">
+            <button onclick="openAddPersonModal('${ev.id}')" class="px-3.5 py-2 rounded-xl bg-[#0F766E] text-white text-xs font-semibold">+ Add Attendee</button>
+          </div>
+          ${(ev.participants || []).length === 0 ? `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 text-center text-sm text-slate-500 border border-slate-200 dark:border-slate-800">No attendees yet.</div>
+          ` : (ev.participants || []).map(p => {
+            const owed = Math.max(0, Number(p.targetShare) - Number(p.paid));
+            return `
+              <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <input type="checkbox" ${p.isPaid ? 'checked' : ''} onchange="togglePersonPaid('${ev.id}', '${p.id}', this.checked)" class="w-5 h-5 accent-[#0F766E] rounded cursor-pointer" />
+                  <div>
+                    <p class="font-semibold text-sm">${esc(p.name)}</p>
+                    <p class="text-xs text-slate-500">Paid: ${fmt(p.paid)} / Target: ${fmt(p.targetShare)}</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-3">
+                  ${owed > 0 && !p.isPaid ? `<span class="text-xs font-bold text-[#D97706]">Owes ${fmt(owed)}</span>` : `<span class="text-xs font-bold text-[#16A34A]">Paid</span>`}
+                  <button onclick="removePerson('${ev.id}', '${p.id}')" class="text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 p-1 rounded-lg">×</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderExpensesTab(ev) {
+      const nameMap = {};
+      (ev.participants || []).forEach(p => nameMap[p.id] = p.name);
+      return `
+        <div class="space-y-3">
+          <div class="flex justify-end">
+            <button onclick="openAddExpenseModal('${ev.id}')" class="px-3.5 py-2 rounded-xl bg-[#0F766E] text-white text-xs font-semibold">+ Log Expense</button>
+          </div>
+          ${(ev.expenses || []).length === 0 ? `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 text-center text-sm text-slate-500 border border-slate-200 dark:border-slate-800">No expenses logged yet.</div>
+          ` : (ev.expenses || []).map(e => `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                ${e.receipt ? `<img src="${e.receipt}" class="w-11 h-11 rounded-xl object-cover border" alt="receipt"/>` : `<div class="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-xs font-bold text-slate-500">${esc(e.category.slice(0, 3).toUpperCase())}</div>`}
+                <div>
+                  <p class="font-semibold text-sm">${esc(e.title)}</p>
+                  <p class="text-xs text-slate-500">Paid by ${esc(nameMap[e.paidBy] || 'Unknown')} • ${esc(e.category)} • ${esc(e.date)}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="font-bold text-sm text-[#DC2626]">${fmt(e.amount)}</span>
+                <button onclick="removeExpense('${ev.id}', '${e.id}')" class="text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 p-1 rounded-lg">×</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderSettleTab(ev) {
+      const settlements = computeSettlements(ev);
+      const total = (ev.expenses || []).reduce((s, e) => s + Number(e.amount), 0);
+      const perPerson = (ev.participants || []).length ? total / ev.participants.length : 0;
+      return `
+        <div class="space-y-3">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 flex justify-between items-center text-sm">
+            <span class="text-slate-500">Equal split per person (${(ev.participants || []).length} people)</span>
+            <span class="font-bold text-[#0F766E] dark:text-teal-400">${fmt(perPerson)}</span>
+          </div>
+          ${settlements.length === 0 ? `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-8 text-center border border-slate-200 dark:border-slate-800 font-medium text-[#16A34A]">
+              Everyone is settled up!
+            </div>
+          ` : settlements.map(s => `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <p class="text-sm font-semibold"><span class="text-[#D97706]">${esc(s.from)}</span> owes <span class="text-[#16A34A]">${esc(s.to)}</span></p>
+              <span class="font-bold text-base text-[#16A34A]">${fmt(s.amount)}</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderTasksTab(ev) {
+      return `
+        <div class="space-y-3">
+          <div class="flex justify-end">
+            <button onclick="openAddTaskModal('${ev.id}')" class="px-3.5 py-2 rounded-xl bg-[#0F766E] text-white text-xs font-semibold">+ Add Task</button>
+          </div>
+          ${(ev.tasks || []).length === 0 ? `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 text-center text-sm text-slate-500 border border-slate-200 dark:border-slate-800">No checklist items yet.</div>
+          ` : (ev.tasks || []).map(t => `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <label class="flex items-center gap-3 cursor-pointer flex-1">
+                <input type="checkbox" ${t.completed ? 'checked' : ''} onchange="toggleTask('${ev.id}', '${t.id}', this.checked)" class="w-5 h-5 accent-[#0F766E] rounded" />
+                <div>
+                  <p class="text-sm font-medium ${t.completed ? 'line-through text-slate-400' : ''}">${esc(t.title)}</p>
+                  ${t.assignedTo ? `<p class="text-xs text-slate-500">Assigned: ${esc(t.assignedTo)}</p>` : ''}
+                </div>
+              </label>
+              <button onclick="removeTask('${ev.id}', '${t.id}')" class="text-red-500 p-1 rounded-lg">×</button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function togglePersonPaid(evId, pId, checked) {
+      const ev = state.events.find(e => e.id === evId);
+      const p = ev.participants.find(x => x.id === pId);
+      p.isPaid = checked;
+      p.paid = checked ? p.targetShare : 0;
+      saveState(); render();
+    }
+    function removePerson(evId, pId) {
+      const ev = state.events.find(e => e.id === evId);
+      ev.participants = ev.participants.filter(x => x.id !== pId);
+      saveState(); render();
+    }
+    function removeExpense(evId, eId) {
+      const ev = state.events.find(e => e.id === evId);
+      ev.expenses = ev.expenses.filter(x => x.id !== eId);
+      saveState(); render();
+    }
+    function toggleTask(evId, tId, checked) {
+      const ev = state.events.find(e => e.id === evId);
+      const t = ev.tasks.find(x => x.id === tId);
+      t.completed = checked;
+      saveState(); render();
+    }
+    function removeTask(evId, tId) {
+      const ev = state.events.find(e => e.id === evId);
+      ev.tasks = ev.tasks.filter(x => x.id !== tId);
+      saveState(); render();
+    }
+    function deleteEvent(evId) {
+      state.events = state.events.filter(e => e.id !== evId);
+      saveState();
+      showToast('Event deleted.');
+      switchView('events');
+    }
+
+    function shareEventSummary(evId) {
+      const ev = state.events.find(e => e.id === evId);
+      const pool = ev.participants.reduce((s, p) => s + Number(p.paid || 0), 0);
+      const spent = ev.expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+      const settlements = computeSettlements(ev);
+      let txt = `*${ev.title} (${ev.category})*\nDate: ${ev.date}${ev.location ? ' | ' + ev.location : ''}\n`;
+      txt += `-----------------------\nPool Collected: ${fmt(pool)}\nTotal Expenses: ${fmt(spent)}\nRemaining Balance: ${fmt(pool - spent)}\n`;
+      if (settlements.length) {
+        txt += `\n*Settle Up:*\n`;
+        settlements.forEach(s => { txt += `• ${s.from} owes ${s.to}: ${fmt(s.amount)}\n`; });
+      }
+      openShareModal(ev.title + ' Summary', txt);
+    }
+
+    function exportEventCSV(evId) {
+      const ev = state.events.find(e => e.id === evId);
+      const nameMap = {};
+      ev.participants.forEach(p => nameMap[p.id] = p.name);
+      const rows = [['Title', 'Category', 'Paid By', 'Amount', 'Date']];
+      ev.expenses.forEach(e => rows.push([e.title, e.category, nameMap[e.paidBy] || 'Unknown', e.amount, e.date]));
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `${ev.title.replace(/\s+/g, '_')}_expenses.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV downloaded!');
+    }
+
+    // =========================================================================
+    // VIEW: SETTINGS
+    // =========================================================================
+    function renderSettings() {
+      return `
+        <div class="space-y-4 max-w-xl">
+          <div>
+            <h2 class="text-2xl font-bold tracking-tight">Settings</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Customize currency, appearance & local security</p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+            <div class="p-4 flex items-center justify-between">
+              <div>
+                <p class="font-semibold text-sm">Currency Symbol</p>
+                <p class="text-xs text-slate-500">Default is Indian Rupee (₹)</p>
+              </div>
+              <select onchange="state.settings.currency=this.value; saveState(); render(); showToast('Currency updated!');" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">
+                ${['₹', '$', '€', '£'].map(c => `<option value="${c}" ${state.settings.currency === c ? 'selected' : ''}>${c}</option>`).join('')}
+              </select>
+            </div>
+            <div class="p-4 flex items-center justify-between">
+              <div>
+                <p class="font-semibold text-sm">Appearance</p>
+                <p class="text-xs text-slate-500">Light or Dark mode</p>
+              </div>
+              <button onclick="toggleTheme()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">
+                ${state.settings.theme === 'dark' ? 'Dark Mode' : 'Light Mode'}
+              </button>
+            </div>
+            <div class="p-4 flex items-center justify-between">
+              <div>
+                <p class="font-semibold text-sm">4-Digit PIN Lock</p>
+                <p class="text-xs text-slate-500">${state.settings.pinEnabled ? 'Enabled (local only)' : 'Disabled'}</p>
+              </div>
+              <button onclick="${state.settings.pinEnabled ? 'disablePin()' : 'openSetPinModal()'}" class="px-4 py-2 rounded-xl ${state.settings.pinEnabled ? 'bg-red-50 dark:bg-red-950/40 text-red-600' : 'bg-[#0F766E] text-white'} text-xs font-semibold">
+                ${state.settings.pinEnabled ? 'Disable PIN' : 'Set PIN'}
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-wrap gap-2 justify-between items-center">
+            <div>
+              <p class="font-semibold text-sm">Data Management</p>
+              <p class="text-xs text-slate-500">All data is stored locally in your browser.</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="resetSampleData()" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Reset Sample Data</button>
+              <button onclick="clearAllData()" class="px-3.5 py-2 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 text-xs font-semibold">Clear All</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function disablePin() {
+      state.settings.pinEnabled = false;
+      state.settings.pin = '';
+      saveState(); render(); showToast('PIN lock disabled.');
+    }
+    function resetSampleData() {
+      state = getSeedData();
+      saveState(); applyTheme(); render(); showToast('Sample data restored!');
+    }
+    function clearAllData() {
+      state.quickEntries = [];
+      state.events = [];
+      saveState(); render(); showToast('All entries cleared.');
+    }
+
+    // =========================================================================
+    // MODALS
+    // =========================================================================
+    function openModal(html) {
+      document.getElementById('modalCard').innerHTML = html;
+      document.getElementById('modalRoot').classList.remove('hidden');
+    }
+    function closeModal() {
+      document.getElementById('modalRoot').classList.add('hidden');
+    }
+    document.getElementById('modalRoot').addEventListener('click', (e) => {
+      if (e.target.id === 'modalRoot') closeModal();
+    });
+
+    function openActionSheet() {
+      openModal(`
+        <h3 class="font-bold text-lg mb-3">Quick Add</h3>
+        <div class="space-y-2">
+          <button onclick="closeModal(); openQuickEntryModal();" class="w-full p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-[#0F766E]/10 text-left font-semibold text-sm flex items-center gap-3">
+            <span class="w-9 h-9 rounded-xl bg-[#0F766E] text-white flex items-center justify-center">₹</span>
+            Add Quick Name & Amount
+          </button>
+          <button onclick="closeModal(); openCreateEventModal();" class="w-full p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-[#0F766E]/10 text-left font-semibold text-sm flex items-center gap-3">
+            <span class="w-9 h-9 rounded-xl bg-[#0F766E]/15 text-[#0F766E] flex items-center justify-center">+</span>
+            Create New Event
+          </button>
+        </div>
+      `);
+    }
+
+    function openQuickEntryModal(editId = null) {
+      const existing = editId ? state.quickEntries.find(e => e.id === editId) : null;
+      keypadAmount = existing ? String(existing.amount) : '';
+      const selType = existing ? existing.type : 'received';
+
+      openModal(`
+        <div class="flex justify-between items-center mb-3">
+          <h3 class="font-bold text-lg">${existing ? 'Edit Entry' : 'Quick Entry'}</h3>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl">×</button>
+        </div>
+        <div class="space-y-3">
+          <input id="qeName" type="text" placeholder="Person Name" value="${esc(existing ? existing.name : '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-[#0F766E]" />
+          <input id="qeNote" type="text" placeholder="Short note (optional)" value="${esc(existing ? (existing.note || '') : '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none" />
+          <div class="grid grid-cols-3 gap-1.5" id="qeTypeGroup">
+            ${['received', 'spent', 'pending'].map(t => `
+              <button type="button" data-type="${t}" onclick="selectQeType('${t}')" class="qe-type-btn py-2 rounded-xl text-xs font-semibold capitalize border ${
+                selType === t ? 'bg-[#0F766E] text-white border-[#0F766E]' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'
+              }">${t}</button>
+            `).join('')}
+          </div>
+          <input type="hidden" id="qeType" value="${selType}" />
+          <div class="text-center py-2">
+            <span id="keypadDisplay" class="text-3xl font-extrabold tracking-tight">${state.settings.currency} ${keypadAmount || '0'}</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            ${['1','2','3','4','5','6','7','8','9','.','0','DEL'].map(k => `
+              <button type="button" onclick="kpTap('${k}')" class="h-11 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-base">${k === 'DEL' ? '⌫' : k}</button>
+            `).join('')}
+          </div>
+          <button onclick="saveQuickEntry('${editId || ''}')" class="w-full py-3 rounded-2xl bg-[#0F766E] hover:bg-[#0D655E] text-white font-semibold text-sm">${existing ? 'Update Entry' : 'Save Entry'}</button>
+        </div>
+      `);
+    }
+
+    function selectQeType(t) {
+      document.getElementById('qeType').value = t;
+      document.querySelectorAll('.qe-type-btn').forEach(b => {
+        const active = b.dataset.type === t;
+        b.className = `qe-type-btn py-2 rounded-xl text-xs font-semibold capitalize border ${
+          active ? 'bg-[#0F766E] text-white border-[#0F766E]' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'
+        }`;
+      });
+    }
+
+    function kpTap(k) {
+      if (k === 'DEL') keypadAmount = keypadAmount.slice(0, -1);
+      else if (k === '.' && keypadAmount.includes('.')) return;
+      else if (keypadAmount.length < 10) keypadAmount += k;
+      document.getElementById('keypadDisplay').textContent = `${state.settings.currency} ${keypadAmount || '0'}`;
+    }
+
+    function saveQuickEntry(editId) {
+      const name = document.getElementById('qeName').value.trim();
+      const note = document.getElementById('qeNote').value.trim();
+      const type = document.getElementById('qeType').value;
+      const amount = parseFloat(keypadAmount);
+      if (!name || !amount || amount <= 0) {
+        showToast('Enter a valid name and amount.');
+        return;
+      }
+      if (editId) {
+        const item = state.quickEntries.find(e => e.id === editId);
+        if (item) { item.name = name; item.note = note; item.type = type; item.amount = amount; }
+      } else {
+        state.quickEntries.unshift({ id: uid(), name, note, type, amount, date: new Date().toISOString() });
+      }
+      saveState(); closeModal(); render(); showToast('Saved!');
+    }
+
+    function openCreateEventModal() {
+      openModal(`
+        <div class="flex justify-between items-center mb-3">
+          <h3 class="font-bold text-lg">Create New Event</h3>
+          <button onclick="closeModal()" class="text-slate-400 text-xl">×</button>
+        </div>
+        <div class="space-y-3">
+          <input id="evTitle" type="text" placeholder="Event Title (e.g. Weekend Picnic)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none" />
+          <input id="evLoc" type="text" placeholder="Location (optional)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none" />
+          <div class="grid grid-cols-2 gap-2">
+            <select id="evCat" class="px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm">
+              <option>Picnic</option><option>Birthday</option><option>Party</option><option selected>Trip</option><option>Other</option>
+            </select>
+            <input id="evDate" type="date" value="${new Date().toISOString().slice(0, 10)}" class="px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm" />
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-500">Color:</span>
+            ${['#0F766E', '#2563EB', '#DB2777', '#D97706', '#7C3AED'].map(c => `
+              <button type="button" onclick="document.getElementById('evColor').value='${c}'" class="w-6 h-6 rounded-full" style="background:${c}"></button>
+            `).join('')}
+            <input type="hidden" id="evColor" value="#0F766E" />
+          </div>
+          <button onclick="saveNewEvent()" class="w-full py-3 rounded-2xl bg-[#0F766E] text-white font-semibold text-sm">Create Event</button>
+        </div>
+      `);
+    }
+
+    function saveNewEvent() {
+      const title = document.getElementById('evTitle').value.trim();
+      if (!title) { showToast('Enter an event title.'); return; }
+      const ev = {
+        id: uid(),
+        title,
+        location: document.getElementById('evLoc').value.trim(),
+        category: document.getElementById('evCat').value,
+        date: document.getElementById('evDate').value,
+        color: document.getElementById('evColor').value,
+        participants: [], expenses: [], tasks: []
+      };
+      state.events.unshift(ev);
+      saveState(); closeModal();
+      showToast('Event created!');
+      switchView('eventDetail', ev.id);
+    }
+
+    function openAddPersonModal(evId) {
+      openModal(`
+        <h3 class="font-bold text-lg mb-3">Add Attendee</h3>
+        <div class="space-y-3">
+          <input id="pName" type="text" placeholder="Attendee Name" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm" />
+          <input id="pShare" type="number" placeholder="Target Share (${state.settings.currency})" value="500" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm" />
+          <button onclick="savePerson('${evId}')" class="w-full py-3 rounded-2xl bg-[#0F766E] text-white font-semibold text-sm">Add</button>
+        </div>
+      `);
+    }
+    function savePerson(evId) {
+      const name = document.getElementById('pName').value.trim();
+      const targetShare = parseFloat(document.getElementById('pShare').value) || 0;
+      if (!name) return;
+      const ev = state.events.find(e => e.id === evId);
+      ev.participants.push({ id: uid(), name, targetShare, paid: 0, isPaid: false });
+      saveState(); closeModal(); render();
+    }
+
+    function openAddExpenseModal(evId) {
+      const ev = state.events.find(e => e.id === evId);
+      if (!ev.participants.length) { showToast('Add an attendee first.'); return; }
+      openModal(`
+        <h3 class="font-bold text-lg mb-3">Log Expense</h3>
+        <div class="space-y-3">
+          <input id="exTitle" type="text" placeholder="Expense Title (e.g. Cake, Fuel)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm" />
+          <input id="exAmt" type="number" placeholder="Amount (${state.settings.currency})" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm" />
+          <select id="exBy" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm">
+            ${ev.participants.map(p => `<option value="${p.id}">Paid by ${esc(p.name)}</option>`).join('')}
+          </select>
+          <select id="exCat" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm">
+            <option>Food</option><option>Cake</option><option>Transport</option><option>Venue</option><option>Misc</option>
+          </select>
+          <div>
+            <label class="text-xs text-slate-500 block mb-1">Optional Receipt Photo</label>
+            <input id="exReceipt" type="file" accept="image/*" class="text-xs w-full" />
+          </div>
+          <button onclick="saveExpense('${evId}')" class="w-full py-3 rounded-2xl bg-[#0F766E] text-white font-semibold text-sm">Save Expense</button>
+        </div>
+      `);
+    }
+    function saveExpense(evId) {
+      const title = document.getElementById('exTitle').value.trim();
+      const amount = parseFloat(document.getElementById('exAmt').value);
+      const paidBy = document.getElementById('exBy').value;
+      const category = document.getElementById('exCat').value;
+      const fileInput = document.getElementById('exReceipt');
+      if (!title || !amount || amount <= 0) { showToast('Enter title and amount.'); return; }
+
+      const finalize = (receipt) => {
+        const ev = state.events.find(e => e.id === evId);
+        ev.expenses.unshift({ id: uid(), title, amount, paidBy, category, date: new Date().toISOString().slice(0, 10), receipt });
+        saveState(); closeModal(); render(); showToast('Expense logged!');
+      };
+
+      if (fileInput.files && fileInput.files[0]) {
+        const reader = new FileReader();
+        reader.onload = () => finalize(reader.result);
+        reader.readAsDataURL(fileInput.files[0]);
+      } else {
+        finalize(null);
+      }
+    }
+
+    function openAddTaskModal(evId) {
+      openModal(`
+        <h3 class="font-bold text-lg mb-3">Add Task</h3>
+        <div class="space-y-3">
+          <input id="tTitle" type="text" placeholder="Task (e.g. Bring plates)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm" />
+          <input id="tAssign" type="text" placeholder="Assigned to (optional)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm" />
+          <button onclick="saveTask('${evId}')" class="w-full py-3 rounded-2xl bg-[#0F766E] text-white font-semibold text-sm">Add Task</button>
+        </div>
+      `);
+    }
+    function saveTask(evId) {
+      const title = document.getElementById('tTitle').value.trim();
+      if (!title) return;
+      const ev = state.events.find(e => e.id === evId);
+      ev.tasks.push({ id: uid(), title, assignedTo: document.getElementById('tAssign').value.trim(), completed: false });
+      saveState(); closeModal(); render();
+    }
+
+    function openShareModal(title, text) {
+      openModal(`
+        <div class="flex justify-between items-center mb-3">
+          <h3 class="font-bold text-lg">${esc(title)}</h3>
+          <button onclick="closeModal()" class="text-slate-400 text-xl">×</button>
+        </div>
+        <textarea id="shareTextArea" readonly class="w-full h-56 p-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-mono outline-none mb-3">${esc(text)}</textarea>
+        <div class="flex gap-2">
+          <button onclick="copyText(document.getElementById('shareTextArea').value)" class="flex-1 py-2.5 rounded-xl bg-[#0F766E] text-white font-semibold text-sm">Copy Summary</button>
+          <a href="https://wa.me/?text=${encodeURIComponent(text)}" target="_blank" class="flex-1 py-2.5 rounded-xl bg-[#16A34A] text-white font-semibold text-sm text-center">Open WhatsApp</a>
+        </div>
+      `);
+    }
+
+    function openSetPinModal() {
+      openModal(`
+        <h3 class="font-bold text-lg mb-3">Set 4-Digit PIN</h3>
+        <input id="newPinInput" type="password" maxlength="4" inputmode="numeric" placeholder="1234" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-center text-2xl tracking-widest mb-3" />
+        <button onclick="savePin()" class="w-full py-3 rounded-2xl bg-[#0F766E] text-white font-semibold text-sm">Enable PIN Lock</button>
+      `);
+    }
+    function savePin() {
+      const p = document.getElementById('newPinInput').value.trim();
+      if (!/^\d{4}$/.test(p)) { showToast('PIN must be 4 digits.'); return; }
+      state.settings.pin = p;
+      state.settings.pinEnabled = true;
+      saveState(); closeModal(); render(); showToast('PIN lock enabled!');
+    }
+
+    // =========================================================================
+    // PIN LOCK HANDLER
+    // =========================================================================
+    function pinKey(k) {
+      if (k === 'DEL') pinBuffer = pinBuffer.slice(0, -1);
+      else if (pinBuffer.length < 4) pinBuffer += k;
+
+      const dots = document.querySelectorAll('#pinDots span');
+      dots.forEach((d, i) => {
+        d.className = i < pinBuffer.length
+          ? 'w-3.5 h-3.5 rounded-full bg-[#0F766E]'
+          : 'w-3.5 h-3.5 rounded-full bg-slate-300 dark:bg-slate-700';
+      });
+      document.getElementById('pinError').textContent = '';
+
+      if (pinBuffer.length === 4) {
+        if (pinBuffer === state.settings.pin) {
+          document.getElementById('lockScreen').classList.add('hidden');
+          pinBuffer = '';
+        } else {
+          document.getElementById('pinError').textContent = 'Incorrect PIN';
+          pinBuffer = '';
+          setTimeout(() => dots.forEach(d => d.className = 'w-3.5 h-3.5 rounded-full bg-slate-300 dark:bg-slate-700'), 250);
+        }
+      }
+    }
+
+    // INIT
+    applyTheme();
+    if (state.settings.pinEnabled && state.settings.pin) {
+      document.getElementById('lockScreen').classList.remove('hidden');
+    }
+    render();
+  </script>
+</body>
+</html>
